@@ -59,7 +59,7 @@ The first run usually prompts for **Microphone** access. If capture fails, open 
 
 ## Output
 
-- **`events.log`** in your chosen `--out-dir`: first line is a `#` comment with sample rate and device info (`started_utc` is time-of-day and UTC offset only, no calendar date); each event is one CSV-style line: `utc_time,peak_dbfs,wav_path` — `utc_time` is ISO time + offset (e.g. `02:49:04.127712+00:00`, no year/month/day). Path is empty if `--no-wav`.
+- **`events.log`** in your chosen `--out-dir`: each run that logs at least one event starts with a `#` comment line (sample rate, device index/name, and `started` as local time-of-day with offset, no calendar date), then a CSV header row `time_utc,peak_dbfs,wav_path`, then one CSV row per event. `time_utc` uses the same time-of-day style (e.g. `02:49:04.127712+05:30`, no year/month/day). `wav_path` is the WAV filename only (in `--out-dir`), or empty if `--no-wav`.
 - **`click_*.wav`**: mono 16-bit PCM clips whose length depends on `--pre-ms` and `--post-ms` (defaults sum to ~10 s at typical sample rates). The ring/post stitch can overlap samples at long windows; tune or edit the script if you need strict non-overlapping alignment.
 
 ## Publish to GitHub (CLI only)

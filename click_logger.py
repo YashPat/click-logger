@@ -104,11 +104,11 @@ def _random_suffix(length: int = 4) -> str:
 
 
 def _events_log_timestamp(iso: str) -> str:
-    """Time-of-day + UTC offset for events.log (no calendar date)."""
+    """Time-of-day + offset in local zone for events.log (no calendar date)."""
     dt = datetime.fromisoformat(iso.replace("Z", "+00:00"))
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
-    return dt.isoformat().split("T", 1)[1]
+    return dt.astimezone().isoformat().split("T", 1)[1]
 
 
 def _clip_writer(
@@ -136,7 +136,7 @@ def _clip_writer(
             wav_path = out_dir / fname
             try:
                 _write_wav(wav_path, job.samples, sample_rate)
-                clip_path_str = str(wav_path.resolve())
+                clip_path_str = fname
             except OSError as e:
                 print(f"click_logger: failed to write WAV: {e}", file=sys.stderr)
 
@@ -147,19 +147,20 @@ def _clip_writer(
                 idx = sd.default.device[0]
                 dev = sd.query_devices(idx, "input")
                 name = dev.get("name", "unknown")
-                started = datetime.now(timezone.utc).isoformat()
+                started = datetime.now().astimezone().isoformat()
                 started_log = started.split("T", 1)[1]
                 with log_path.open("a", encoding="utf-8") as lf:
                     lf.write(
                         f"# sample_rate={sample_rate} device_index={idx} "
-                        f'device_name={name!r} started_utc={started_log}\n'
+                        f'device_name={name!r} started={started_log}\n'
                     )
+                    lf.write("time_utc,peak_dbfs,wav_path\n")
                 header_written.set()
             with log_path.open("a", encoding="utf-8") as lf:
                 lf.write(line)
-        msg = f"click: {log_ts}  peak {job.peak_dbfs:.3f} dBFS"
+        msg = f"click_logger: {log_ts}  |  peak {job.peak_dbfs:.3f} dBFS"
         if clip_path_str:
-            msg += f"  wav {clip_path_str}"
+            msg += f"  |  {clip_path_str}"
         print(msg, file=sys.stderr)
         q.task_done()
 
